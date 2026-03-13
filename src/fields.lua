@@ -405,6 +405,11 @@ local function rcp_fields(player, data, fields)
 		data.scrbar_usg = sb_usg and tonumber(match(sb_usg, "%d+"))
 
 	elseif fields.craft_rcp or fields.craft_usg then
+		if i3.settings.crafting_grid_width == 2 then
+			-- Optional: play "cannot" sound or show chat message
+			play_sound(name, "i3_cannot", 0.8)
+			return msg(name, "Quick crafting disabled in 2×2 mode")
+		end
 		craft_stack(player, data, fields.craft_rcp)
 
 		if fields.craft_rcp then

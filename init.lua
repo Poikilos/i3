@@ -39,6 +39,7 @@ i3 = {
 
 		damage_enabled = core.settings:get_bool"enable_damage",
 		progressive_mode = core.settings:get_bool"i3_progressive_mode",
+		crafting_grid_width = core.settings:get("i3_crafting_grid_width") or "3",  -- normalized to int *if* valid below
 	},
 
 	categories = {
@@ -109,6 +110,18 @@ i3 = {
 	search_filters = {},
 	sorting_methods = {},
 }
+
+-- Validate & normalize i3_crafting_grid_width
+do
+    local w = tonumber(i3.settings.crafting_grid_width)
+    if w ~= 2 and w ~= 3 then
+        core.log("warning", "[i3] Invalid i3_crafting_grid_width '" ..
+            tostring(i3.settings.crafting_grid_width) .. "'. Falling back to 3")
+        i3.settings.crafting_grid_width = 3
+    else
+        i3.settings.crafting_grid_width = w
+    end
+end
 
 i3.files.common()
 i3.files.api(http)

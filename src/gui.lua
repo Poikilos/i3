@@ -19,6 +19,13 @@ IMPORT("true_str", "true_table", "is_fav", "is_num", "str_to_pos")
 IMPORT("maxn", "sort", "concat", "copy", "insert", "remove", "unpack")
 IMPORT("extract_groups", "groups_to_items", "is_group", "item_has_groups", "get_group")
 
+local GRID_W = i3.settings.crafting_grid_width           -- 2 or 3
+local GRID_H = GRID_W                                    -- square grid
+local ARROW_X_OFFSET = (GRID_W == 2) and 2.1 or 3.47     -- adjust for smaller grid
+local PREVIEW_X = (GRID_W == 2) and 3.3 or 4.45
+local TRASH_X   = (GRID_W == 2) and 3.3 or 4.45
+local CRAFT_AREA_RIGHT_EDGE = (GRID_W == 2) and 4.4 or 5.7
+
 local function fmt(elem, ...)
 	if not fs_elements[elem] then
 		return sprintf(elem, ...)
@@ -428,13 +435,31 @@ local function get_container(fs, data, player, yoffset, ctn_len, award_list, awa
 		yoffset -= 0.5
 	end
 
-	fs("list[current_player;craft;%f,%f;3,3;]", 0, yoffset + 1.45)
-	image(3.47, yoffset + 2.69, 0.85, 0.85, PNG.arrow)
-	fs("list[current_player;craftpreview;%f,%f;1,1;]", 4.45, yoffset + 2.6)
-	fs("list[detached:i3_trash;main;%f,%f;1,1;]", 4.45, yoffset + 3.75)
-	image(4.45, yoffset + 3.75, 1, 1, PNG.trash)
+	-- Adaptive 2×2 or 3×3 crafting grid
+	local grid_w = i3.settings.crafting_grid_width
+	local grid_h = grid_w   -- always square
 
-	local yextra = damage_enabled and 5.5 or 5
+	local craft_x = 0.0
+	local craft_y = yoffset + 1.45
+
+	local arrow_x    = (grid_w == 2) and 2.1  or 3.47
+	local arrow_y    = yoffset + 2.69
+
+	local preview_x  = (grid_w == 2) and 3.2  or 4.45
+	local preview_y  = yoffset + 2.6
+
+	local trash_x    = (grid_w == 2) and 3.2  or 4.45
+	local trash_y    = (grid_w == 2) and (yoffset + 3.1) or (yoffset + 3.75)
+
+	fs("list[current_player;craft;%f,%f;%u,%u;]", craft_x, craft_y, grid_w, grid_h)
+	fs("image[%f,%f;0.85,0.85;%s]", arrow_x, arrow_y, PNG.arrow)
+	fs("list[current_player;craftpreview;%f,%f;1,1;]", preview_x, preview_y)
+	fs("list[detached:i3_trash;main;%f,%f;1,1;]", trash_x, trash_y)
+	fs("image[%f,%f;1,1;%s]", trash_x, trash_y, PNG.trash)
+
+	-- Reduce vertical space reserved for crafting when using 2×2
+	local craft_reserved_h = (grid_w == 2) and 4.0 or 5.5
+	local yextra = damage_enabled and (craft_reserved_h + 0.5) or craft_reserved_h
 
 	for i, title in ipairs(i3.categories) do
 		local btn_name = fmt("btn_%s", title)
@@ -1280,6 +1305,10 @@ local function get_header(fs, data)
 end
 
 local function get_crafting_fs(fs, data, is_recipe, is_usage, max_stacks_rcp, max_stacks_usg)
+	if GRID_W == 2 then
+		-- Skip drawing quick-crafting entirely
+		return
+	end
 	local name = is_recipe and "rcp" or "usg"
 	local show_crafting = (is_recipe and data.crafting_rcp) or (is_usage and data.crafting_usg)
 
