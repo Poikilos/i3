@@ -453,17 +453,20 @@ local function get_container(fs, data, player, yoffset, ctn_len, award_list, awa
 
 	-- For 2×2: base alignments on grid rows
 	local row1_y = craft_y
-	local row2_y = craft_y + 1.15   -- slot size 1 + spacing 0.15
+	local row2_y = craft_y + 1.15   -- slot size 1 + margin 0.15
 
-	-- 2×2 adjustments
-	local arrow_x = (grid_w == 2) and 2.3 or arrow_x_base    -- slight right, no extra
-	local arrow_y_adj = (grid_w == 2) and (row1_y + 0.4) or arrow_y
+	-- Margin amount (what you've been calling "grid margin" / "spacing")
+	local margin = 0.15
+
+	-- 2×2 adjustments — only tiny upward shift by 2×margin (~0.30)
+	local arrow_x = (grid_w == 2) and 2.3 or arrow_x_base
+	local arrow_y_adj = (grid_w == 2) and (row1_y + 0.4 - 2 * margin) or arrow_y   -- up by 2×margin
 
 	local prev_x  = (grid_w == 2) and 3.4 or prev_x_base
-	local prev_y  = (grid_w == 2) and (row1_y + 0.3) or prev_y   -- up by whole slot equivalent
+	local prev_y  = (grid_w == 2) and (row1_y + 0.3 - 2 * margin) or prev_y       -- up by 2×margin
 
 	local trash_x = (grid_w == 2) and 3.4 or trash_x_base
-	local trash_y = (grid_w == 2) and (row2_y + 0.3) or trash_y_base   -- aligned with second row
+	local trash_y = (grid_w == 2) and (row2_y + 0.3 - 2 * margin) or trash_y_base  -- up by 2×margin
 
 	-- Draw crafting grid
 	fs("list[current_player;craft;%f,%f;%u,%u;]", craft_x, craft_y, grid_w, grid_h)
