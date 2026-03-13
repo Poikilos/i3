@@ -435,31 +435,59 @@ local function get_container(fs, data, player, yoffset, ctn_len, award_list, awa
 		yoffset -= 0.5
 	end
 
-	-- Adaptive 2×2 or 3×3 crafting grid
-	local grid_w = i3.settings.crafting_grid_width
-	local grid_h = grid_w   -- always square
 
-	local craft_x = 0.0
+	-- Adaptive crafting grid size (2×2 or 3×3)
+	local grid_w = i3.settings.crafting_grid_width
+	local grid_h = grid_w
+
+	local craft_x = 0
 	local craft_y = yoffset + 1.45
 
-	local arrow_x    = (grid_w == 2) and 2.1  or 3.47
-	local arrow_y    = yoffset + 2.69
+	-- Base positions (exact original for 3×3)
+	local arrow_x_base   = 3.47
+	local arrow_y        = yoffset + 2.69
+	local prev_x_base    = 4.45
+	local prev_y         = yoffset + 2.6
+	local trash_x_base   = 4.45
+	local trash_y_base   = yoffset + 3.75
 
-	local preview_x  = (grid_w == 2) and 3.2  or 4.45
-	local preview_y  = yoffset + 2.6
+	-- For 2×2: base alignments on grid rows
+	local row1_y = craft_y
+	local row2_y = craft_y + 1.15   -- slot size 1 + spacing 0.15
 
-	local trash_x    = (grid_w == 2) and 3.2  or 4.45
-	local trash_y    = (grid_w == 2) and (yoffset + 3.1) or (yoffset + 3.75)
+	-- 2×2 adjustments
+	local arrow_x = (grid_w == 2) and 2.3 or arrow_x_base    -- slight right, no extra
+	local arrow_y_adj = (grid_w == 2) and (row1_y + 0.4) or arrow_y
 
+	local prev_x  = (grid_w == 2) and 3.4 or prev_x_base
+	local prev_y  = (grid_w == 2) and (row1_y + 0.3) or prev_y   -- up by whole slot equivalent
+
+	local trash_x = (grid_w == 2) and 3.4 or trash_x_base
+	local trash_y = (grid_w == 2) and (row2_y + 0.3) or trash_y_base   -- aligned with second row
+
+	-- Draw crafting grid
 	fs("list[current_player;craft;%f,%f;%u,%u;]", craft_x, craft_y, grid_w, grid_h)
-	fs("image[%f,%f;0.85,0.85;%s]", arrow_x, arrow_y, PNG.arrow)
-	fs("list[current_player;craftpreview;%f,%f;1,1;]", preview_x, preview_y)
+
+	-- Arrow
+	fs("image[%f,%f;0.85,0.85;%s]", arrow_x, arrow_y_adj, PNG.arrow)
+
+	-- Preview / output slot
+	fs("list[current_player;craftpreview;%f,%f;1,1;]", prev_x, prev_y)
+
+	-- Trash slot (only once!)
 	fs("list[detached:i3_trash;main;%f,%f;1,1;]", trash_x, trash_y)
 	fs("image[%f,%f;1,1;%s]", trash_x, trash_y, PNG.trash)
 
-	-- Reduce vertical space reserved for crafting when using 2×2
-	local craft_reserved_h = (grid_w == 2) and 4.0 or 5.5
-	local yextra = damage_enabled and (craft_reserved_h + 0.5) or craft_reserved_h
+	-- Small label for 2×2 mode
+	if grid_w == 2 then
+		fs("style_type[label;font=bold;font_size=14;textcolor=#ddd]")
+		fs("label[%f,%f;2×2]", craft_x + 0.1, craft_y - 0.4)
+	end
+
+	-- Reduce vertical space taken by crafting area when 2×2
+	local craft_reserved_height = (grid_w == 2) and 4.0 or 5.5
+	local yextra = damage_enabled and (craft_reserved_height + 0.5) or craft_reserved_height
+
 
 	for i, title in ipairs(i3.categories) do
 		local btn_name = fmt("btn_%s", title)
